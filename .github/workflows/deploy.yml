@@ -59,6 +59,8 @@ jobs:
           if [ -d veri-tabani ]; then cp -R veri-tabani _site/; fi
           # Görev hatırlatıcısı · görev sayfası (veri gizli depoda, hatırlatmalar Telegram'dan)
           if [ -d gorevler ]; then cp -R gorevler _site/; fi
+          # Görsel Programlama 2 · Arka plan iş yönetimi sunumu ve projesi
+          if [ -d arka-plan-servisleri ]; then cp -R arka-plan-servisleri _site/; fi
       - name: Dosyaları yükle
         uses: actions/upload-pages-artifact@v4
         with:
