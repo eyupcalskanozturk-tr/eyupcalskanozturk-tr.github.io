@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arka Plan İş Yönetimi · Görsel Programlama 2</title>
+<meta name="description" content="ASP.NET Core MVC'de Background Services ve Hosted Services: sunum ve ArkaPlanIslemleri örnek projesi.">
+<meta property="og:title" content="Arka Plan İş Yönetimi · Görsel Programlama 2">
+<meta property="og:description" content="Background Services ve Hosted Services sunumu ile ArkaPlanIslemleri ASP.NET Core MVC projesi.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://eyupcalskanozturk-tr.github.io/arka-plan-servisleri/">
+<link rel="canonical" href="https://eyupcalskanozturk-tr.github.io/arka-plan-servisleri/">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=JetBrains+Mono:wght@400;600&display=swap">
+<script src="/assets/istatistik.js" defer></script>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0d1017; --raise: #161b25; --line: rgba(255,255,255,.12);
+    --ink: #f1ede4; --muted: #a9adb8; --gold: #e6b443; --live: #4dff7c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 400 16px/1.6 "Archivo", system-ui, sans-serif;
+  }
+  a { color: inherit; }
+  .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+
+  header { padding: 28px 0 8px; }
+  .geri { font-size: 13px; color: var(--muted); text-decoration: none; }
+  .geri:hover, .geri:focus-visible { color: var(--gold); }
+  .ders { margin: 28px 0 6px; font-size: 13px; color: var(--gold); letter-spacing: .02em; }
+  h1 {
+    margin: 0; font-weight: 850; font-variation-settings: "wdth" 72;
+    font-size: clamp(34px, 6vw, 64px); line-height: 1.02;
+  }
+  .ozet { max-width: 42em; color: var(--muted); margin: 14px 0 0; }
+
+  .eylemler { display: flex; flex-wrap: wrap; gap: 10px; margin: 26px 0 22px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 11px 18px; border-radius: 999px; border: 1px solid var(--line);
+    text-decoration: none; font-weight: 600; font-size: 15px; background: var(--raise);
+    transition: border-color .15s, transform .15s;
+  }
+  .btn:hover { border-color: var(--gold); transform: translateY(-1px); }
+  .btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+  .btn.birincil { background: var(--gold); color: #17130a; border-color: var(--gold); }
+  .btn small { font-weight: 400; opacity: .75; font-size: 12px; }
+
+  .sahne {
+    position: relative; aspect-ratio: 16 / 9; width: 100%;
+    border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #000;
+  }
+  .sahne iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .not { font-size: 13px; color: var(--muted); margin: 10px 0 0; }
+
+  section { margin: 48px 0; }
+  h2 { font-size: 22px; margin: 0 0 14px; font-variation-settings: "wdth" 80; font-weight: 800; }
+  .kartlar { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+  .kart { background: var(--raise); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+  .kart h3 { margin: 0 0 4px; font-size: 16px; }
+  .kart .tur { font-size: 12px; color: var(--gold); }
+  .kart p { margin: 6px 0 0; color: var(--muted); font-size: 14.5px; }
+  ol.adimlar { padding-left: 1.3em; margin: 0; max-width: 42em; }
+  ol.adimlar li { margin: 6px 0; }
+  code { font-family: "JetBrains Mono", monospace; font-size: .9em; background: var(--raise); padding: 1px 6px; border-radius: 5px; border: 1px solid var(--line); }
+
+  footer { border-top: 1px solid var(--line); padding: 20px 0 40px; color: var(--muted); font-size: 13px; }
+
+  @media (prefers-reduced-motion: reduce) { .btn { transition: none; } .btn:hover { transform: none; } }
+</style>
+</head>
+<body>
+<header class="wrap">
+  <a class="geri mono" href="../#classroom">← eyupcalskanozturk-tr.github.io</a>
+  <p class="ders mono">Görsel Programlama 2 · Aralık 2026</p>
+  <h1>Arka Plan İş Yönetimi</h1>
+  <p class="ozet">ASP.NET Core MVC'de Background Services ve Hosted Services. Kullanıcı bir rapor ister, istek hemen döner; rapor bir kuyrukta bekler ve arka plandaki servis onu sırayla işler.</p>
+</header>
+
+<main class="wrap">
+  <div class="eylemler">
+    <a class="btn birincil" id="tam-ekran" href="https://view.officeapps.live.com/op/view.aspx?src=https%3A%2F%2Feyupcalskanozturk-tr.github.io%2Farka-plan-servisleri%2FArkaPlanIslemleri_Sunum.pptx" target="_blank" rel="noopener noreferrer">Sunumu tam ekran aç</a>
+    <a class="btn" href="ArkaPlanIslemleri_Sunum.pptx" download>Sunumu indir <small>.pptx · 450 KB</small></a>
+    <a class="btn" href="ArkaPlanIslemleri.zip" download>Projeyi indir <small>.zip · 1,9 MB</small></a>
+  </div>
+
+  <div class="sahne">
+    <iframe src="https://view.officeapps.live.com/op/embed.aspx?src=https%3A%2F%2Feyupcalskanozturk-tr.github.io%2Farka-plan-servisleri%2FArkaPlanIslemleri_Sunum.pptx" title="Arka Plan İş Yönetimi sunumu (6 slayt)" loading="lazy" allowfullscreen></iframe>
+  </div>
+  <p class="not">Sunum Microsoft'un çevrimiçi görüntüleyicisiyle açılır. Görünmezse "Sunumu indir" ile PowerPoint'te açabilirsiniz.</p>
+
+  <section aria-labelledby="servisler">
+    <h2 id="servisler">Projedeki üç arka plan servisi</h2>
+    <div class="kartlar">
+      <div class="kart">
+        <span class="tur mono">IHostedService</span>
+        <h3>BaslangicServisi</h3>
+        <p>Uygulama açılırken <code>StartAsync</code>, kapanırken <code>StopAsync</code> bir kez çalışır.</p>
+      </div>
+      <div class="kart">
+        <span class="tur mono">BackgroundService + PeriodicTimer</span>
+        <h3>SayacServisi</h3>
+        <p>Kimse bir şeye basmadan her 5 saniyede bir çalışır; zamanlanmış iş örneğidir.</p>
+      </div>
+      <div class="kart">
+        <span class="tur mono">BackgroundService + Channel</span>
+        <h3>RaporIsleyiciServisi</h3>
+        <p>Kuyruğu dinler, gelen raporları sırayla işler: Bekliyor → İşleniyor → Tamamlandı.</p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="calistir">
+    <h2 id="calistir">Projeyi çalıştırma</h2>
+    <ol class="adimlar">
+      <li>"Projeyi indir" ile zip'i indirip bir klasöre çıkarın.</li>
+      <li><code>ArkaPlanIslemleri.sln</code> dosyasını Visual Studio 2022 ile açın (.NET 9 SDK gerekir).</li>
+      <li>F5 ile çalıştırın; sayfadan rapor ekleyip durumunun değişmesini izleyin.</li>
+    </ol>
+  </section>
+</main>
+
+<footer class="wrap mono">Eyüp Çalışkanöztürk · Çanakkale Onsekiz Mart Üniversitesi · Çanakkale Teknik Bilimler MYO</footer>
+</body>
+</html>
