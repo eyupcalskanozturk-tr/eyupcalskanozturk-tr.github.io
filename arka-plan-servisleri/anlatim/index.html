@@ -108,6 +108,14 @@
   .buyuk-btn.ileri { background: var(--gold); color: #17130a; border-color: var(--gold); }
   .buyuk-btn:disabled { opacity: .35; cursor: default; }
   #konum { font-size: 14px; color: var(--muted); text-align: center; min-width: 64px; }
+  #konum small { display: block; font-family: "Archivo", sans-serif; font-size: 13px; color: var(--ink); opacity: .8; max-width: 360px; }
+
+  /* Bilgisayar ekranı: daha geniş sayfa, daha büyük yazı alanı */
+  @media (min-width: 1000px) {
+    .ust-ic, .noktalar, main, .alt-ic { max-width: 1100px; }
+    .bolum { padding: 28px 34px 30px; }
+    .alt-ic { grid-template-columns: 220px 1fr 220px; }
+  }
 
   /* Tek tek mod: JS yoksa her şey alt alta görünür */
   body.tek .bolum { display: none; }
@@ -137,7 +145,7 @@
 </div>
 
 <main>
-  <p class="gizli-not">Bu sayfa sadece senin için: arama motorlarına kapalı, sitede hiçbir yerden bağlantısı yok. Sağa-sola kaydırarak ya da alttaki düğmelerle slaytlar arasında geçebilirsin; bilgisayarda ← → tuşları da çalışır.</p>
+  <p class="gizli-not">Bu sayfa sadece senin için: arama motorlarına kapalı, sitede hiçbir yerden bağlantısı yok. Alttaki <b>İleri / Geri</b> düğmeleriyle ya da bu sayfaya tıkladıktan sonra <b>← →</b> tuşlarıyla geçersin. Klavye hangi pencere seçiliyse ona gider: PowerPoint seçiliyken ok tuşu slaytı değiştirir, bu sayfayı değil.</p>
 
   <!-- HAZIRLIK -->
   <section class="bolum" id="hazirlik" data-kisa="Hazırlık">
@@ -146,8 +154,8 @@
     <ol class="liste">
       <li>Uygulama açık mı? Chrome'da <code>localhost:5278</code> açılıyor mu, sayaç artıyor mu?</li>
       <li>Kapalıysa: Visual Studio'da <b>F5</b> ya da proje klasöründe <code>dotnet run</code>.</li>
-      <li>PowerPoint'te sunumu aç, <b>Alt+F5</b> (Sunucu Görünümü) ya da <b>F5</b>.</li>
-      <li>Bu sayfayı telefonda aç, sağ üstteki <b>▶</b> ile süreyi başlat.</li>
+      <li>Projeksiyona bağlayınca <b>Win+P → Genişlet</b> seç. Böylece sınıf sadece slaytı görür, bu sayfa yalnızca <b>senin ekranında</b> kalır. (<b>Çoğalt</b> seçili olursa bu sayfayı herkes görür!)</li>
+      <li>PowerPoint'te <b>F5</b> ile sunumu başlat; slayt projeksiyonda açılır. Bu sayfayı kendi ekranında tut, sağ üstteki <b>▶</b> ile süreyi başlat.</li>
       <li>Visual Studio'da <code>RaporIsleyiciServisi.cs</code> açık dursun; kod sorulursa direkt gösterirsin.</li>
     </ol>
     <p class="gecis">Hazırsan 1. slayta geç ve başla.</p>
@@ -365,7 +373,7 @@
 <div class="alt">
   <div class="alt-ic">
     <button class="buyuk-btn" id="geri" type="button">◀ Geri</button>
-    <span id="konum" class="mono" aria-live="polite"></span>
+    <span id="konum" class="mono" aria-live="polite"><span id="konum-no"></span><small id="siradaki"></small></span>
     <button class="buyuk-btn ileri" id="ileri" type="button">İleri ▶</button>
   </div>
 </div>
@@ -396,7 +404,9 @@
     bolumler.forEach(function (b, j) { b.classList.toggle("aktif", j === sira); });
     for (var j = 0; j < linkler.length; j++) linkler[j].classList.toggle("aktif", j === sira);
     linkler[sira].scrollIntoView({ block: "nearest", inline: "center" });
-    konum.textContent = (sira + 1) + " / " + bolumler.length;
+    document.getElementById("konum-no").textContent = (sira + 1) + " / " + bolumler.length;
+    var sonraki = bolumler[sira + 1];
+    document.getElementById("siradaki").textContent = sonraki ? "Sıradaki: " + sonraki.querySelector("h2").textContent : "Son bölüm";
     geri.disabled = sira === 0; ileri.disabled = sira === bolumler.length - 1;
     if (history.replaceState) history.replaceState(null, "", "#" + bolumler[sira].id);
     if (!ilk && document.body.classList.contains("tek")) window.scrollTo({ top: 0, behavior: "instant" });
