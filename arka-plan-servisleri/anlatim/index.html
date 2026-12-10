@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Anlatım notlarım · Arka Plan İş Yönetimi</title>
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="theme-color" content="#0d1017">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=JetBrains+Mono:wght@400;600&display=swap">
+<script src="/assets/istatistik.js" defer></script>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0d1017; --raise: #161b25; --raise2: #1d2330; --line: rgba(255,255,255,.12);
+    --ink: #f1ede4; --muted: #a9adb8; --gold: #e6b443; --live: #4dff7c;
+    --boyut: 22px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 400 16px/1.6 "Archivo", system-ui, sans-serif;
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+  .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+  /* Üst çubuk */
+  .ust {
+    position: sticky; top: 0; z-index: 5;
+    background: rgba(13,16,23,.94); backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+  }
+  .ust-ic { max-width: 900px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .baslik { font-weight: 800; font-size: 15px; margin-right: auto; }
+  .baslik small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; }
+  .kucuk-btn {
+    background: var(--raise); border: 1px solid var(--line); border-radius: 8px;
+    padding: 6px 10px; font-size: 14px; min-width: 40px;
+  }
+  .kucuk-btn[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
+  #sure { font-variant-numeric: tabular-nums; min-width: 78px; }
+  #sure.calisiyor { color: var(--live); border-color: rgba(77,255,124,.5); }
+
+  .noktalar { max-width: 900px; margin: 0 auto; padding: 0 16px 10px; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  .noktalar::-webkit-scrollbar { display: none; }
+  .noktalar a {
+    flex: 0 0 auto; text-decoration: none; font-size: 13px; padding: 4px 10px;
+    border-radius: 999px; border: 1px solid var(--line); color: var(--muted);
+  }
+  .noktalar a.aktif { background: var(--gold); color: #17130a; border-color: var(--gold); font-weight: 700; }
+
+  main { max-width: 900px; margin: 0 auto; padding: 18px 16px; }
+
+  .gizli-not {
+    font-size: 13px; color: var(--muted); border: 1px dashed var(--line); border-radius: 10px;
+    padding: 10px 14px; margin: 4px 0 18px;
+  }
+
+  /* Bölüm (slayt) kartı */
+  .bolum {
+    background: var(--raise); border: 1px solid var(--line); border-radius: 16px;
+    padding: 20px 20px 22px; margin: 0 0 18px; scroll-margin-top: 110px;
+  }
+  .ust-satir { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .no { font-size: 13px; color: var(--gold); letter-spacing: .04em; }
+  .bolum h2 { margin: 2px 0 10px; font-weight: 850; font-variation-settings: "wdth" 78; font-size: clamp(24px, 4.4vw, 34px); line-height: 1.1; }
+  .slaytta { font-size: 14px; color: var(--muted); margin: 0 0 14px; }
+  .slaytta b { color: var(--ink); font-weight: 600; }
+
+  .etiket { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 16px 0 6px; }
+  .soyle p { font-size: var(--boyut); line-height: 1.55; margin: 0 0 .7em; }
+  .soyle b { color: var(--gold); font-weight: 700; }
+  .goster {
+    margin: 14px 0 0; padding: 10px 14px; border-left: 3px solid var(--live);
+    background: rgba(77,255,124,.06); border-radius: 0 10px 10px 0; font-size: 16px;
+  }
+  .goster strong { color: var(--live); }
+  .gecis {
+    margin: 16px 0 0; padding: 12px 14px; border-radius: 10px; background: var(--raise2);
+    font-size: calc(var(--boyut) - 3px); font-style: italic;
+  }
+  .gecis::before { content: "→ Geçiş: "; font-style: normal; color: var(--gold); font-weight: 700; font-size: 14px; }
+
+  ol.liste, ul.liste { margin: 0; padding-left: 1.25em; font-size: calc(var(--boyut) - 2px); }
+  ol.liste li, ul.liste li { margin: 0 0 .55em; }
+  .soru { border-top: 1px solid var(--line); padding: 12px 0 2px; }
+  .soru:first-of-type { border-top: 0; }
+  .soru h3 { margin: 0 0 4px; font-size: calc(var(--boyut) - 3px); color: var(--gold); }
+  .soru p { margin: 0 0 .5em; font-size: calc(var(--boyut) - 2px); }
+  code { font-family: "JetBrains Mono", monospace; font-size: .86em; background: var(--bg); padding: 1px 6px; border-radius: 5px; border: 1px solid var(--line); }
+
+  /* Alt gezinti */
+  .alt {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
+    background: rgba(13,16,23,.96); border-top: 1px solid var(--line);
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  }
+  .alt-ic { max-width: 900px; margin: 0 auto; display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; }
+  .buyuk-btn {
+    border: 1px solid var(--line); background: var(--raise); border-radius: 14px;
+    padding: 14px 10px; font-size: 17px; font-weight: 700;
+  }
+  .buyuk-btn.ileri { background: var(--gold); color: #17130a; border-color: var(--gold); }
+  .buyuk-btn:disabled { opacity: .35; cursor: default; }
+  #konum { font-size: 14px; color: var(--muted); text-align: center; min-width: 64px; }
+
+  /* Tek tek mod: JS yoksa her şey alt alta görünür */
+  body.tek .bolum { display: none; }
+  body.tek .bolum.aktif { display: block; }
+  body:not(.tek) .alt { display: none; }
+  body:not(.tek) { padding-bottom: 24px; }
+
+  @media (max-width: 520px) {
+    .baslik { display: none; }
+    #sure { margin-left: auto; }
+    .kucuk-btn { padding: 6px 9px; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+
+<div class="ust">
+  <div class="ust-ic">
+    <div class="baslik">Anlatım notlarım <small>Arka Plan İş Yönetimi · 10 slayt</small></div>
+    <button class="kucuk-btn mono" id="sure" type="button" title="Süreyi başlat / durdur">▶ 00:00</button>
+    <button class="kucuk-btn" id="kucult" type="button" aria-label="Yazıyı küçült">A−</button>
+    <button class="kucuk-btn" id="buyut" type="button" aria-label="Yazıyı büyüt">A+</button>
+    <button class="kucuk-btn" id="gorunum" type="button" aria-pressed="false" title="Tek tek / hepsi alt alta">Hepsi</button>
+  </div>
+  <nav class="noktalar" id="noktalar" aria-label="Bölümler"></nav>
+</div>
+
+<main>
+  <p class="gizli-not">Bu sayfa sadece senin için: arama motorlarına kapalı, sitede hiçbir yerden bağlantısı yok. Sağa-sola kaydırarak ya da alttaki düğmelerle slaytlar arasında geçebilirsin; bilgisayarda ← → tuşları da çalışır.</p>
+
+  <!-- HAZIRLIK -->
+  <section class="bolum" id="hazirlik" data-kisa="Hazırlık">
+    <div class="ust-satir"><span class="no mono">BAŞLAMADAN ÖNCE</span></div>
+    <h2>Sunum öncesi kontrol</h2>
+    <ol class="liste">
+      <li>Uygulama açık mı? Chrome'da <code>localhost:5278</code> açılıyor mu, sayaç artıyor mu?</li>
+      <li>Kapalıysa: Visual Studio'da <b>F5</b> ya da proje klasöründe <code>dotnet run</code>.</li>
+      <li>PowerPoint'te sunumu aç, <b>Alt+F5</b> (Sunucu Görünümü) ya da <b>F5</b>.</li>
+      <li>Bu sayfayı telefonda aç, sağ üstteki <b>▶</b> ile süreyi başlat.</li>
+      <li>Visual Studio'da <code>RaporIsleyiciServisi.cs</code> açık dursun; kod sorulursa direkt gösterirsin.</li>
+    </ol>
+    <p class="gecis">Hazırsan 1. slayta geç ve başla.</p>
+  </section>
+
+  <!-- 1 -->
+  <section class="bolum" id="s1" data-kisa="1">
+    <div class="ust-satir"><span class="no mono">SLAYT 1 / 10</span></div>
+    <h2>Kapak</h2>
+    <p class="slaytta">Slaytta: <b>başlık, adın, üç bölüm</b> (Sorun ve Kavramlar · Mimari ve Kod · Demo ve Sonuç).</p>
+    <div class="etiket">Söyle</div>
+    <div class="soyle">
+      <p>Merhaba hocam, merhaba arkadaşlar. Ben Eyüp Çalışkanöztürk.</p>
+      <p>Bugün ASP.NET Core'da <b>arka plan iş yönetimini</b>, yani <b>Background Services</b> ve <b>Hosted Services</b> konusunu anlatacağım.</p>
+      <p>Sunum üç bölüm: önce <b>sorun ve kavramlar</b>, sonra hazırladığım uygulamanın <b>mimarisi ve kodu</b>, en sonda da uygulamayı <b>çalışırken</b> göstereceğim.</p>
+    </div>
+    <p class="gecis">Önce bu yapıya neden ihtiyaç duyduğumuzla başlayalım.</p>
+  </section>
+
+  <!-- 2 -->
+  <section class="bolum" id="s2" data-kisa="2">
+    <div class="ust-satir"><span class="no mono">SLAYT 2 / 10</span></div>
+    <h2>Sorun: uzun işler isteği bekletir</h2>
+    <p class="slaytta">Slaytta: solda <b>senkron</b> akış (kullanıcı 5 sn bekler), sağda <b>arka plan</b> akışı (hemen cevap döner).</p>
+    <div class="etiket">Söyle</div>
+    <div class="soyle">
+      <p>Web uygulamalarında bazı işler uzun sürer: <b>rapor hazırlamak, e-posta göndermek, PDF oluşturmak</b> gibi.</p>
+      <p>Soldaki gibi bu iş isteğin içinde yapılırsa, kullanıcı iş bitene kadar <b>bekler</b>, sayfa donar. Aynı anda çok kişi isterse sunucu da zorlanır.</p>
+      <p>Sağdaki yaklaşımda iş önce bir <b>kuyruğa</b> yazılır ve kullanıcıya <b>hemen cevap</b> döner. Uzun işi arka planda çalışan bir servis sonra yapar.</p>
+      <p>Kısacası fikir şu: <b>uzun işi isteğin dışına çıkarıyoruz.</b></p>
+    </div>
+    <div class="goster"><strong>Göster:</strong> önce soldaki "5 sn bekler" kutusunu, sonra sağdaki "← hemen döner" okunu.</div>
+    <p class="gecis">ASP.NET Core'da bu arka plan işlerini yapan yapıya hosted service deniyor.</p>
+  </section>
+
+  <!-- 3 -->
+  <section class="bolum" id="s3" data-kisa="3">
+    <div class="ust-satir"><span class="no mono">SLAYT 3 / 10</span></div>
+    <h2>Hosted Service nedir?</h2>
+    <p class="slaytta">Slaytta: tanım, <b>AddHostedService</b> satırı, sağda <b>4 adımlı yaşam döngüsü</b>.</p>
+    <div class="etiket">Söyle</div>
+    <div class="soyle">
+      <p>Hosted service, <b>uygulamayla birlikte başlayan ve uygulama kapanınca duran</b> bir arka plan servisidir.</p>
+      <p>Onu <b>Program.cs</b>'de <b>AddHostedService</b> ile kaydediyoruz. Başlatma ve durdurma işini biz yapmıyoruz, <b>ASP.NET Core kendisi yapıyor.</b></p>
+      <p>Controller'lardan bağımsızdır; bir kullanıcı isteğine bağlı çalışmaz.</p>
+      <p>Sağdaki adımlar: uygulama açılır, servis başlar; uygulama açık kaldıkça çalışır; kapanırken <b>StopAsync</b> çağrılır ve servis düzgünce durur.</p>
+    </div>
+    <p class="gecis">Hosted service yazmanın iki yolu var; ona bakalım.</p>
+  </section>
+
+  <!-- 4 -->
+  <section class="bolum" id="s4" data-kisa="4">
+    <div class="ust-satir"><span class="no mono">SLAYT 4 / 10</span></div>
+    <h2>IHostedService ve BackgroundService</h2>
+    <p class="slaytta">Slaytta: iki sütun karşılaştırma, altta <b>IHostedService ← BackgroundService ← RaporIsleyiciServisi</b> zinciri.</p>
+    <div class="etiket">Söyle</div>
+    <div class="soyle">
+      <p>Birinci yol <b>IHostedService</b> arayüzü. İki metodu var: <b>StartAsync</b> açılışta, <b>StopAsync</b> kapanışta bir kez çalışır. Kısa işler için uygun; projede <b>BaslangicServisi</b> bunu kullanıyor.</p>
+      <p>İkinci yol <b>BackgroundService</b> sınıfı. Bu sınıf IHostedService'i zaten uyguluyor, biz sadece <b>ExecuteAsync</b> metodunu yazıyoruz.</p>
+      <p>Sürekli çalışan bir döngü ya da kuyruk dinleme gerekiyorsa BackgroundService daha kolay. Projede <b>SayacServisi</b> ve <b>RaporIsleyiciServisi</b> bundan türüyor.</p>
+      <p>Alttaki zincir şunu söylüyor: <b>BackgroundService de aslında bir IHostedService'tir.</b></p>
+    </div>
+    <p class="gecis">Şimdi bunları kullanan uygulamanın mimarisine bakalım.</p>
+  </section>
+
+  <!-- 5 -->
+  <section class="bolum" id="s5" data-kisa="5">
+    <div class="ust-satir"><span class="no mono">SLAYT 5 / 10</span></div>
+    <h2>Mimari: kuyruk + worker</h2>
+    <p class="slaytta">Slaytta: <b>Tarayıcı → HomeController → IsKuyrugu → RaporIsleyiciServisi</b>, yanda SayacServisi, altta işin yaşam döngüsü.</p>
+    <div class="etiket">Söyle</div>
+    <div class="soyle">
+      <p>Şema soldan sağa okunuyor. Kullanıcı rapor istediğinde <b>HomeController</b> işi <b>IsKuyrugu</b>'na yazar ve <b>hemen cevap döner.</b></p>
+      <p><b>RaporIsleyiciServisi</b> kuyruğu sürekli dinler, işleri <b>birer birer</b> alır ve durumlarını günceller. Buna <b>worker</b> diyoruz.</p>
+      <p><b>SayacServisi</b> kuyruktan bağımsız; <b>5 saniyede bir</b> çalışan zamanlanmış bir iş.</p>
+      <p>Sayfa da her <b>1,5 saniyede</b> durumu sorup ekranda gösteriyor. Bir iş <b>Bekliyor → İşleniyor → Tamamlandı</b> aşamalarından geçiyor.</p>
+    </div>
+    <div class="goster"><strong>Göster:</strong> parmağınla oku soldan sağa takip et, sonra alttaki üç durumu göster.</div>
+    <p class="gecis">Bu parçalar Program.cs'de birbirine bağlanıyor.</p>
+  </section>
+
+  <!-- 6 -->
+  <section class="bolum" id="s6" data-kisa="6">
+    <div class="ust-satir"><span class="no mono">SLAYT 6 / 10</span></div>
+    <h2>Program.cs: kayıtlar ve DI</h2>
+    <p class="slaytta">Slaytta: <b>AddSingleton</b> ve <b>AddHostedService</b> satırları, HomeController constructor'ı, sağda 3 madde.</p>
+    <div class="etiket">Söyle</div>
+    <div class="soyle">
+      <p>Kuyruğu ve durum nesnesini <b>AddSingleton</b> ile kaydettim. Yani uygulama boyunca bunlardan <b>yalnızca bir tane</b> oluşuyor.</p>
+      <p>Üç arka plan servisini <b>AddHostedService</b> ile kaydettim; uygulama açılınca <b>kendiliğinden başlıyorlar.</b></p>
+      <p>HomeController bu nesneleri <b>constructor</b> üzerinden, yani <b>dependency injection</b> ile alıyor; kendisi <code>new</code> ile oluşturmuyor.</p>
+      <p>Neden Singleton? Kuyruk her istekte yeniden oluşsaydı, controller'ın yazdığı işi <b>worker hiç göremezdi.</b> İkisinin aynı kuyruğu görmesi gerekiyor.</p>
+    </div>
+    <p class="gecis">Peki bu kuyruk nasıl çalışıyor? Ona bakalım.</p>
+  </section>
+
+  <!-- 7 -->
+  <section class="bolum" id="s7" data-kisa="7">
+    <div class="ust-satir"><span class="no mono">SLAYT 7 / 10</span></div>
+    <h2>Channel ve RaporIsleyiciServisi</h2>
+    <p class="slaytta">Slaytta: <b>Channel.CreateUnbounded</b>, <b>TryWrite</b>, <b>await foreach</b> döngüsü, <b>Controller → Channel → Worker</b>.</p>
+    <div class="etiket">Söyle</div>
+    <div class="soyle">
+      <p>Kuyruk için .NET'in <b>Channel</b> yapısını kullandım. Bir tarafın yazdığı, diğer tarafın okuduğu, <b>aynı anda güvenle</b> kullanılabilen bir kuyruk.</p>
+      <p>Controller <b>TryWrite</b> ile işi yazıyor ve <b>beklemeden</b> dönüyor. Bu tarafa <b>üretici</b> diyoruz.</p>
+      <p>RaporIsleyiciServisi <b>await foreach</b> ile kuyruğu dinliyor; bu da <b>tüketici</b>. İş gelince durumunu İşleniyor yapıyor, <b>5 adımda %20'şer</b> ilerletiyor, sonunda Tamamlandı yapıyor.</p>
+      <p>Kuyruk boşken servis <b>işlemci harcamıyor</b>, sadece yeni iş gelmesini bekliyor. Bir işte hata olursa <b>try-catch</b> yakalıyor, servis çökmeden sıradakine geçiyor.</p>
+    </div>
+    <p class="gecis">İkinci arka plan servisi ise kuyruğu değil, zamanı takip ediyor.</p>
+  </section>
+
+  <!-- 8 -->
+  <section class="bolum" id="s8" data-kisa="8">
+    <div class="ust-satir"><span class="no mono">SLAYT 8 / 10</span></div>
+    <h2>SayacServisi ve PeriodicTimer</h2>
+    <p class="slaytta">Slaytta: <b>PeriodicTimer</b> kodu, 5-10-15-20 sn zaman çizgisi, sağda 4 madde.</p>
+    <div class="etiket">Söyle</div>
+    <div class="soyle">
+      <p>SayacServisi'nde <b>PeriodicTimer</b> ile <b>5 saniyelik</b> bir zamanlayıcı oluşturuyorum.</p>
+      <p><b>WaitForNextTickAsync</b> her 5 saniyede bir true döndüğü için while döngüsü bir tur çalışıyor ve <b>sayaç bir artıyor.</b></p>
+      <p>Uygulama kapanınca <b>stoppingToken</b> iptal oluyor ve döngü kendiliğinden bitiyor.</p>
+      <p>Gerçek projelerde bu yapı <b>eski kayıtları silmek, döviz kurunu güncellemek, yedek almak</b> gibi düzenli işler için kullanılır.</p>
+    </div>
+    <p class="gecis">Şimdi uygulamayı çalışırken göstereyim.</p>
+  </section>
+
+  <!-- 9 -->
+  <section class="bolum" id="s9" data-kisa="9">
+    <div class="ust-satir"><span class="no mono">SLAYT 9 / 10 · DEMO</span></div>
+    <h2>Uygulama çalışırken</h2>
+    <p class="slaytta">Slaytta: <b>ekran görüntüsü</b> ve 5 adım. Burada istersen Chrome'a geçip canlı göster.</p>
+    <div class="etiket">Canlı gösterirsen (Chrome · localhost:5278)</div>
+    <ol class="liste">
+      <li><b>Sayacı göster:</b> "Ben hiçbir şeye basmıyorum, SayacServisi her 5 saniyede artırıyor."</li>
+      <li>Bir rapor türü seç, <b>Rapor Oluştur</b>'a bas: "Gördüğünüz gibi sayfa beklemedi, hemen döndü. İş şu an <b>Bekliyor</b>."</li>
+      <li>İlerlemeyi göster: "Worker işi aldı, <b>İşleniyor</b>, yüzde 20'şer artıyor."</li>
+      <li>~5 sn sonra: "<b>Tamamlandı</b>, sonuç sütununda PDF adı çıktı."</li>
+      <li><b>3 Tane Birden Ekle</b>: "İşler <b>sırayla</b> işleniyor, çünkü kuyruğu tek bir worker okuyor."</li>
+      <li>Alttaki <b>olay günlüğünü</b> göster: eklenme ve bitme zamanları.</li>
+      <li>İstersen VS'de <code>RaporIsleyiciServisi.cs</code> → <code>ExecuteAsync</code> içindeki <code>await foreach</code>: "Kuyruğu dinleyen kısım burası."</li>
+    </ol>
+    <div class="etiket">Sadece slayttan anlatırsan</div>
+    <div class="soyle">
+      <p>Görüntüde 1 numaralı iş <b>tamamlanmış</b>, 2 numara <b>%80'de işleniyor</b>, 3 ve 4 <b>sırasını bekliyor.</b> Sağ üstteki sayaç SayacServisi'nin değeri, altta da olay günlüğü var.</p>
+    </div>
+    <div class="goster"><strong>Uygulama açılmazsa:</strong> panik yok, "Ekran görüntüsü üzerinden göstereyim" de ve slayttan anlat.</div>
+    <p class="gecis">Son olarak sonuç ve kullanım alanları.</p>
+  </section>
+
+  <!-- 10 -->
+  <section class="bolum" id="s10" data-kisa="10">
+    <div class="ust-satir"><span class="no mono">SLAYT 10 / 10</span></div>
+    <h2>Sonuç, kullanım alanları, sınırlamalar</h2>
+    <p class="slaytta">Slaytta: <b>3 sonuç</b>, <b>sınırlamalar</b> kutusu, sağda <b>6 kullanım alanı</b>.</p>
+    <div class="etiket">Söyle</div>
+    <div class="soyle">
+      <p>Özetle: arka plan servisleri sayesinde <b>kullanıcı uzun işleri beklemiyor</b>, servislerin başlatılıp durdurulmasını <b>ASP.NET Core yönetiyor.</b></p>
+      <p>Bunun için <b>ek paket gerekmiyor</b>; BackgroundService, Channel ve PeriodicTimer yeterli.</p>
+      <p>Sınırlama: bu örnekte kuyruk <b>bellekte</b>, uygulama kapanırsa bekleyen işler kaybolur. Tek worker olduğu için işler sırayla yapılır. Gerçek projelerde <b>veritabanı, Hangfire ya da RabbitMQ</b> kullanılır.</p>
+      <p>Kullanım alanları: <b>e-posta gönderimi, rapor/PDF üretimi, resim işleme, veri senkronizasyonu, periyodik temizlik, sipariş kuyruğu.</b></p>
+      <p><b>Dinlediğiniz için teşekkür ederim, sorularınız varsa cevaplayabilirim.</b></p>
+    </div>
+  </section>
+
+  <!-- SORULAR -->
+  <section class="bolum" id="sorular" data-kisa="Sorular">
+    <div class="ust-satir"><span class="no mono">OLASI SORULAR</span></div>
+    <h2>Hoca sorarsa</h2>
+    <div class="soru">
+      <h3>Neden işi direkt controller'da yapmadın?</h3>
+      <p>Kullanıcı 5 saniye beklerdi, sayfa donardı. Böyle yapınca cevap hemen dönüyor, iş arka planda bitiyor.</p>
+    </div>
+    <div class="soru">
+      <h3>İşler neden aynı anda değil de sırayla işleniyor?</h3>
+      <p>Kuyruğu tek bir worker okuyor. Sunucu aynı anda çok fazla yük almasın diye böyle. İstenirse birden fazla worker da çalıştırılabilir.</p>
+    </div>
+    <div class="soru">
+      <h3>Uygulama kapanırsa ne olur?</h3>
+      <p>stoppingToken iptal olur, servisler düzgünce durur. Ama kuyruk bellekte olduğu için bekleyen işler silinir; gerçek projede veritabanında saklanması gerekir.</p>
+    </div>
+    <div class="soru">
+      <h3>Task.Run ile arka planda başlatsak olmaz mı?</h3>
+      <p>Task.Run ile başlatılan iş uygulamanın yaşam döngüsüne bağlı değil; kapanırken düzgün durdurulmaz, hatası da kaybolabilir. Hosted service'i ise host başlatıp durduruyor.</p>
+    </div>
+    <div class="soru">
+      <h3>Singleton yerine Scoped olsaydı?</h3>
+      <p>Her istekte yeni bir kuyruk oluşurdu; controller'ın yazdığı işi worker göremezdi. O yüzden kuyruk Singleton.</p>
+    </div>
+    <div class="soru">
+      <h3>Servis içinde veritabanı (DbContext) kullanılabilir mi?</h3>
+      <p>Evet ama DbContext Scoped olduğu için doğrudan alınmaz; <code>IServiceScopeFactory</code> ile bir scope açılıp onun içinden alınır.</p>
+    </div>
+    <div class="soru">
+      <h3>Hangfire nedir?</h3>
+      <p>İşleri veritabanında saklayan, hata olursa tekrar deneyen ve yönetim paneli olan hazır bir kütüphane. Bizim örneğin daha gelişmiş hali gibi düşünebilirsiniz.</p>
+    </div>
+    <div class="soru">
+      <h3>Servis hata verirse uygulama çöker mi?</h3>
+      <p>ExecuteAsync içinde yakalanmayan bir hata olursa .NET varsayılan olarak uygulamayı durdurur. O yüzden işleri try-catch içine aldım; bir rapor hata verirse servis çökmüyor, sıradakine geçiyor.</p>
+    </div>
+  </section>
+
+  <!-- KURTARICI -->
+  <section class="bolum" id="kurtarici" data-kisa="Takılırsam">
+    <div class="ust-satir"><span class="no mono">TAKILIRSAN</span></div>
+    <h2>3 cümlede bütün proje</h2>
+    <div class="soyle">
+      <p>1. Uzun işleri kullanıcı beklemesin diye <b>kuyruğa yazıp arka planda</b> yapıyorum.</p>
+      <p>2. Kuyruğu dinleyen servis <b>BackgroundService</b>, uygulamayla birlikte <b>otomatik başlıyor ve duruyor.</b></p>
+      <p>3. Bir de <b>PeriodicTimer</b> ile 5 saniyede bir çalışan zamanlanmış servis var; ikisi de Program.cs'de <b>AddHostedService</b> ile kayıtlı.</p>
+    </div>
+  </section>
+</main>
+
+<div class="alt">
+  <div class="alt-ic">
+    <button class="buyuk-btn" id="geri" type="button">◀ Geri</button>
+    <span id="konum" class="mono" aria-live="polite"></span>
+    <button class="buyuk-btn ileri" id="ileri" type="button">İleri ▶</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  var bolumler = Array.prototype.slice.call(document.querySelectorAll(".bolum"));
+  var noktalar = document.getElementById("noktalar");
+  var konum = document.getElementById("konum");
+  var geri = document.getElementById("geri"), ileri = document.getElementById("ileri");
+  var gorunumBtn = document.getElementById("gorunum");
+  var depo = { al: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+               koy: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+  var sira = 0;
+
+  bolumler.forEach(function (b, i) {
+    var a = document.createElement("a");
+    a.href = "#" + b.id; a.textContent = b.getAttribute("data-kisa");
+    a.addEventListener("click", function (e) {
+      if (document.body.classList.contains("tek")) { e.preventDefault(); git(i); }
+    });
+    noktalar.appendChild(a);
+  });
+  var linkler = noktalar.querySelectorAll("a");
+
+  function git(i, ilk) {
+    sira = Math.max(0, Math.min(bolumler.length - 1, i));
+    bolumler.forEach(function (b, j) { b.classList.toggle("aktif", j === sira); });
+    for (var j = 0; j < linkler.length; j++) linkler[j].classList.toggle("aktif", j === sira);
+    linkler[sira].scrollIntoView({ block: "nearest", inline: "center" });
+    konum.textContent = (sira + 1) + " / " + bolumler.length;
+    geri.disabled = sira === 0; ileri.disabled = sira === bolumler.length - 1;
+    if (history.replaceState) history.replaceState(null, "", "#" + bolumler[sira].id);
+    if (!ilk && document.body.classList.contains("tek")) window.scrollTo({ top: 0, behavior: "instant" });
+  }
+
+  function tekMod(acik) {
+    document.body.classList.toggle("tek", acik);
+    gorunumBtn.setAttribute("aria-pressed", acik ? "false" : "true");
+    gorunumBtn.textContent = acik ? "Hepsi" : "Tek tek";
+    depo.koy("anlatim-gorunum", acik ? "tek" : "hepsi");
+    if (acik) git(sira, true);
+  }
+
+  geri.addEventListener("click", function () { git(sira - 1); });
+  ileri.addEventListener("click", function () { git(sira + 1); });
+  gorunumBtn.addEventListener("click", function () { tekMod(!document.body.classList.contains("tek")); });
+
+  document.addEventListener("keydown", function (e) {
+    if (!document.body.classList.contains("tek") || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") { e.preventDefault(); git(sira + 1); }
+    if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); git(sira - 1); }
+  });
+
+  var bx = null, by = null;
+  document.addEventListener("touchstart", function (e) { bx = e.touches[0].clientX; by = e.touches[0].clientY; }, { passive: true });
+  document.addEventListener("touchend", function (e) {
+    if (bx === null || !document.body.classList.contains("tek")) return;
+    var dx = e.changedTouches[0].clientX - bx, dy = e.changedTouches[0].clientY - by;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) git(sira + (dx < 0 ? 1 : -1));
+    bx = null;
+  }, { passive: true });
+
+  // Yazı boyutu
+  var boyut = parseInt(depo.al("anlatim-boyut"), 10) || 22;
+  function boyutAyarla(v) {
+    boyut = Math.max(16, Math.min(34, v));
+    document.documentElement.style.setProperty("--boyut", boyut + "px");
+    depo.koy("anlatim-boyut", String(boyut));
+  }
+  boyutAyarla(boyut);
+  document.getElementById("buyut").addEventListener("click", function () { boyutAyarla(boyut + 2); });
+  document.getElementById("kucult").addEventListener("click", function () { boyutAyarla(boyut - 2); });
+
+  // Süre ve ekranın kararmaması
+  var sureBtn = document.getElementById("sure"), baslangic = null, gecen = 0, sayac = null, kilit = null;
+  function yaz() {
+    var t = gecen + (baslangic ? Date.now() - baslangic : 0), s = Math.floor(t / 1000);
+    var mm = String(Math.floor(s / 60)).padStart(2, "0"), ss = String(s % 60).padStart(2, "0");
+    sureBtn.textContent = (baslangic ? "❚❚ " : "▶ ") + mm + ":" + ss;
+  }
+  function uyanikTut() {
+    if ("wakeLock" in navigator) navigator.wakeLock.request("screen").then(function (k) { kilit = k; }).catch(function () {});
+  }
+  sureBtn.addEventListener("click", function () {
+    if (baslangic) { gecen += Date.now() - baslangic; baslangic = null; clearInterval(sayac); sureBtn.classList.remove("calisiyor"); if (kilit) { kilit.release(); kilit = null; } }
+    else { baslangic = Date.now(); sayac = setInterval(yaz, 500); sureBtn.classList.add("calisiyor"); uyanikTut(); }
+    yaz();
+  });
+  document.addEventListener("visibilitychange", function () { if (baslangic && document.visibilityState === "visible") uyanikTut(); });
+
+  // Başlangıç
+  var ilkId = location.hash.slice(1), bulunan = 0;
+  bolumler.forEach(function (b, i) { if (b.id === ilkId) bulunan = i; });
+  sira = bulunan;
+  tekMod(depo.al("anlatim-gorunum") !== "hepsi");
+  git(sira, true);
+})();
+</script>
+</body>
+</html>
