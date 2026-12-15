@@ -61,6 +61,8 @@ jobs:
           if [ -d gorevler ]; then cp -R gorevler _site/; fi
           # Görsel Programlama 2 · Arka plan iş yönetimi sunumu ve projesi
           if [ -d arka-plan-servisleri ]; then cp -R arka-plan-servisleri _site/; fi
+          # Gömülü Sistemler · ESP32 hava istasyonu sunumu
+          if [ -d hava-istasyonu ]; then cp -R hava-istasyonu _site/; fi
       - name: Dosyaları yükle
         uses: actions/upload-pages-artifact@v4
         with:

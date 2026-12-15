@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ESP32 ile Hava İstasyonu · Gömülü Sistemler</title>
+<meta name="description" content="ESP32 ile hava istasyonu: sıcaklık, nem ve basıncı ölçen, ışıkla uyaran ve web panelinden izlenen cihazın 9 slaytlık sunumu.">
+<meta property="og:title" content="ESP32 ile Hava İstasyonu">
+<meta property="og:description" content="Ölçer, ekranda gösterir, ışıkla uyarır ve web panelinden izletir. Gömülü Sistemler dönem projesi sunumu.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://eyupcalskanozturk-tr.github.io/hava-istasyonu/">
+<link rel="canonical" href="https://eyupcalskanozturk-tr.github.io/hava-istasyonu/">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=JetBrains+Mono:wght@400;600;700&display=swap">
+<script src="/assets/istatistik.js" defer></script>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0d1017; --raise: #161b25; --raise2: #1d2431; --line: rgba(255,255,255,.12);
+    --ink: #f1ede4; --muted: #a9adb8; --gold: #e6b443;
+    --sicak: #ff5a4e; --nemli: #ffc93d; --normal: #4dff7c;
+    --pcb: #17325e; --oled: #dff1ff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--ink); font: 400 16px/1.6 "Archivo", system-ui, sans-serif; }
+  a { color: inherit; }
+  img { max-width: 100%; height: auto; }
+  .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+  .skip { position: absolute; left: -999px; top: 8px; background: var(--gold); color: #17130a; padding: 8px 12px; border-radius: 8px; z-index: 10; }
+  .skip:focus { left: 8px; }
+
+  header.sayfa { padding: 26px 0 6px; }
+  .geri { font-size: 13px; color: var(--muted); text-decoration: none; }
+  .geri:hover, .geri:focus-visible { color: var(--gold); }
+  .ders { margin: 22px 0 4px; font-size: 13px; color: var(--gold); }
+  h1.baslik { margin: 0; font-weight: 850; font-variation-settings: "wdth" 72; font-size: clamp(32px, 5.4vw, 58px); line-height: 1.02; }
+  .ozet { max-width: 44em; color: var(--muted); margin: 12px 0 0; }
+
+  .eylemler { display: flex; flex-wrap: wrap; gap: 10px; margin: 22px 0 18px; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 17px; border-radius: 999px; border: 1px solid var(--line); text-decoration: none; font: 600 15px/1.2 "Archivo", sans-serif; color: var(--ink); background: var(--raise); cursor: pointer; transition: border-color .15s; }
+  .btn:hover { border-color: var(--gold); }
+  .btn:focus-visible, .ok:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+  .btn.birincil { background: var(--gold); color: #17130a; border-color: var(--gold); }
+  .btn small { font-weight: 400; opacity: .75; font-size: 12px; }
+  .btn[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
+
+  /* ---------- sahne ---------- */
+  .sahne-kap { position: relative; }
+  .sahne { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 14px; border: 1px solid var(--line); background: var(--bg); }
+  .tuval { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; }
+  .slayt { position: absolute; inset: 0; padding: 64px 80px 70px; display: none; background: var(--bg); }
+  .slayt.aktif { display: block; animation: gir .35s ease-out; }
+  @keyframes gir { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .sahne:fullscreen { border: 0; border-radius: 0; background: #000; aspect-ratio: auto; }
+
+  .alt-cubuk { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+  .oklar { display: flex; gap: 8px; }
+  .ok { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--raise); color: var(--ink); font-size: 20px; cursor: pointer; }
+  .ok:hover { border-color: var(--gold); }
+  .ok:disabled { opacity: .35; cursor: default; }
+  .sayac { font-size: 13px; color: var(--muted); }
+  .ipucu { font-size: 13px; color: var(--muted); }
+  .notlar { margin-top: 14px; padding: 16px 20px; border-radius: 12px; background: var(--raise); border: 1px solid var(--line); max-width: 52em; }
+  .notlar h2 { margin: 0 0 6px; font-size: 14px; color: var(--gold); font-weight: 600; }
+  .notlar p { margin: 0; color: var(--ink); }
+  footer.sayfa { margin: 36px 0 40px; font-size: 13px; color: var(--muted); }
+  aside.not { display: none; }
+
+  /* ---------- slayt tipografisi (1280×720 tuval birimleri) ---------- */
+  .s-ust { font-size: 22px; color: var(--gold); margin: 0 0 10px; font-weight: 600; }
+  .s-bas { margin: 0; font-weight: 850; font-variation-settings: "wdth" 70; font-size: 64px; line-height: 1.02; letter-spacing: -.005em; max-width: 16em; }
+  .s-metin { font-size: 26px; line-height: 1.45; color: var(--muted); margin: 0; }
+  .s-no { position: absolute; right: 80px; bottom: 30px; font-size: 16px; color: var(--muted); }
+
+  /* OLED cihaz yüzü: sunumun imza öğesi */
+  .cihaz { width: 430px; padding: 26px 26px 22px; background: var(--pcb); border-radius: 18px; box-shadow: inset 0 0 0 2px rgba(255,255,255,.06); position: relative; }
+  .cihaz::before, .cihaz::after { content: ""; position: absolute; top: 12px; width: 10px; height: 10px; border-radius: 50%; background: #0c1a33; box-shadow: inset 0 0 0 2px #3b5f99; }
+  .cihaz::before { left: 12px; } .cihaz::after { right: 12px; }
+  .oled { background: #02040a; border-radius: 6px; padding: 18px 22px 16px; color: var(--oled); font-family: "JetBrains Mono", monospace; text-shadow: 0 0 6px rgba(150,200,255,.45); }
+  .oled .ust { display: flex; justify-content: space-between; font-size: 15px; border-bottom: 1px solid rgba(223,241,255,.5); padding-bottom: 6px; }
+  .oled .buyuk { font-size: 64px; font-weight: 700; line-height: 1.1; margin-top: 8px; }
+  .oled .buyuk small { font-size: 30px; }
+  .oled .sira { display: flex; justify-content: space-between; font-size: 19px; margin-top: 4px; }
+  .oled .durum { font-size: 17px; margin-top: 8px; letter-spacing: .04em; }
+  .ledler { display: flex; gap: 22px; justify-content: center; margin-top: 18px; }
+  .led { width: 26px; height: 26px; border-radius: 50%; opacity: .25; }
+  .led.k { background: var(--sicak); } .led.s { background: var(--nemli); } .led.y { background: var(--normal); }
+  .led.yan { opacity: 1; box-shadow: 0 0 18px 4px currentColor; }
+  .led.k.yan { color: rgba(255,90,78,.7); } .led.s.yan { color: rgba(255,201,61,.7); } .led.y.yan { color: rgba(77,255,124,.6); }
+
+  /* 1 kapak */
+  .kapak { display: grid; grid-template-columns: 1fr 430px; gap: 70px; align-items: center; height: 100%; }
+  .kapak .s-bas { font-size: 92px; font-variation-settings: "wdth" 66; }
+  .kapak .s-metin { margin-top: 22px; max-width: 19em; color: var(--ink); opacity: .85; }
+  .ekip { margin-top: 40px; font-size: 21px; color: var(--muted); line-height: 1.55; }
+  .ekip b { color: var(--ink); font-weight: 600; }
+
+  /* 2 sorular */
+  .sorular { list-style: none; margin: 46px 0 0; padding: 0; display: grid; gap: 22px; }
+  .sorular li { font-size: 40px; font-weight: 700; font-variation-settings: "wdth" 80; line-height: 1.15; }
+  .sorular li span { color: var(--muted); font-weight: 400; font-size: 24px; display: block; margin-top: 4px; font-variation-settings: "wdth" 100; }
+  .cevap { margin: 64px 0 0; font-size: 34px; font-weight: 700; color: var(--gold); max-width: 30em; line-height: 1.3; }
+
+  /* 3 üç iş */
+  .uc-is { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 60px; border-top: 1px solid var(--line); }
+  .is { padding: 34px 34px 0 0; }
+  .is + .is { padding-left: 34px; border-left: 1px solid var(--line); }
+  .is .simge { height: 92px; display: flex; align-items: center; }
+  .is h3 { margin: 18px 0 10px; font-size: 44px; font-weight: 850; font-variation-settings: "wdth" 72; }
+  .is p { margin: 0; font-size: 23px; line-height: 1.45; color: var(--muted); }
+  .okuma { font-family: "JetBrains Mono", monospace; font-size: 54px; font-weight: 700; color: var(--oled); text-shadow: 0 0 8px rgba(150,200,255,.4); }
+  .okuma small { font-size: 26px; }
+  .tarayici { width: 150px; height: 84px; border-radius: 10px; border: 2px solid var(--muted); position: relative; overflow: hidden; }
+  .tarayici::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 16px; background: var(--raise2); border-bottom: 2px solid var(--muted); }
+  .tarayici svg { position: absolute; left: 10px; right: 10px; bottom: 8px; width: 126px; }
+
+  /* 4 akış */
+  .akis { position: relative; margin-top: 30px; height: 340px; }
+  .kutu { position: absolute; border-radius: 16px; background: var(--raise); border: 1px solid var(--line); padding: 18px 22px; }
+  .kutu h4 { margin: 0; font-size: 28px; font-weight: 800; font-variation-settings: "wdth" 78; }
+  .kutu p { margin: 4px 0 0; font-size: 19px; color: var(--muted); line-height: 1.35; }
+  .kutu.beyin { background: var(--pcb); border-color: #3b5f99; }
+  .akis svg.cizgi { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .rozet { position: absolute; width: 40px; height: 40px; border-radius: 50%; background: var(--gold); color: #17130a; font: 800 20px/40px "Archivo", sans-serif; text-align: center; }
+  .etiket { position: absolute; font-size: 18px; color: var(--ink); max-width: 230px; line-height: 1.3; }
+  .akis-not { position: absolute; left: 80px; bottom: 70px; font-size: 22px; color: var(--muted); }
+
+  /* 5 içindekiler */
+  .icerik { display: grid; grid-template-columns: 1fr 380px; gap: 60px; margin-top: 40px; }
+  .parcalar { list-style: none; margin: 0; padding: 0; }
+  .parcalar li { display: grid; grid-template-columns: 260px 1fr; gap: 20px; padding: 15px 0; border-bottom: 1px solid var(--line); font-size: 23px; }
+  .parcalar li:first-child { border-top: 1px solid var(--line); }
+  .parcalar b { font-weight: 700; }
+  .parcalar span { color: var(--muted); }
+  .maliyet { text-align: left; }
+  .maliyet img { width: 250px; display: block; margin: -10px 0 10px 40px; filter: drop-shadow(0 18px 24px rgba(0,0,0,.5)); }
+  .maliyet .tutar { font-size: 72px; font-weight: 850; font-variation-settings: "wdth" 70; color: var(--gold); line-height: 1; }
+  .maliyet p { margin: 8px 0 0; font-size: 21px; color: var(--muted); line-height: 1.4; }
+
+  /* 6 ışıklar */
+  .isiklar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 34px; margin-top: 74px; }
+  .isik { display: grid; grid-template-columns: 128px 1fr; gap: 26px; align-items: center; }
+  .isik .top { width: 128px; height: 128px; border-radius: 50%; }
+  .isik.y .top { background: var(--normal); box-shadow: 0 0 40px 6px rgba(77,255,124,.35); }
+  .isik.k .top { background: var(--sicak); box-shadow: 0 0 40px 6px rgba(255,90,78,.35); }
+  .isik.s .top { background: var(--nemli); box-shadow: 0 0 40px 6px rgba(255,201,61,.35); }
+  .isik h3 { margin: 0 0 8px; font-size: 44px; font-weight: 850; font-variation-settings: "wdth" 74; }
+  .isik p { margin: 0; font-size: 22px; color: var(--muted); line-height: 1.4; }
+  .esik-not { position: absolute; left: 80px; right: 80px; bottom: 74px; font-size: 26px; padding: 20px 26px; border-radius: 14px; background: var(--raise); border: 1px solid var(--line); }
+  .esik-not b { color: var(--gold); }
+
+  /* 7 panel */
+  .panel { display: grid; grid-template-columns: 1fr 320px; gap: 44px; margin-top: 44px; align-items: start; }
+  .panel figure { margin: 0; }
+  .panel img { width: 100%; display: block; border-radius: 12px; border: 1px solid var(--line); }
+  .panel figcaption { margin-top: 12px; font-size: 18px; color: var(--muted); }
+  .panel ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 26px; }
+  .panel li { font-size: 22px; line-height: 1.4; color: var(--muted); }
+  .panel li b { display: block; color: var(--ink); font-size: 27px; font-weight: 800; font-variation-settings: "wdth" 80; margin-bottom: 2px; }
+
+  /* 8 demo */
+  .demo { background: radial-gradient(1200px 600px at 85% 110%, rgba(230,180,67,.16), transparent 60%), var(--bg); }
+  .adimlar { list-style: none; margin: 54px 0 0; padding: 0; display: grid; gap: 30px; counter-reset: adim; }
+  .adimlar li { display: grid; grid-template-columns: 76px 1fr; gap: 26px; align-items: center; counter-increment: adim; }
+  .adimlar li::before { content: counter(adim); width: 76px; height: 76px; border-radius: 50%; background: var(--gold); color: #17130a; font: 850 38px/76px "Archivo", sans-serif; text-align: center; }
+  .adimlar b { display: block; font-size: 40px; font-weight: 850; font-variation-settings: "wdth" 74; line-height: 1.1; }
+  .adimlar span { font-size: 24px; color: var(--muted); }
+
+  /* 9 sonuç */
+  .sonuc { display: grid; grid-template-columns: 1.15fr .85fr; gap: 64px; margin-top: 44px; }
+  .sonuc h3 { margin: 0 0 16px; font-size: 26px; color: var(--gold); font-weight: 700; }
+  .dersler { list-style: none; margin: 0; padding: 0; display: grid; gap: 20px; }
+  .dersler li { font-size: 25px; line-height: 1.38; }
+  .dersler li span { display: block; font-size: 20px; color: var(--muted); }
+  .sonraki { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; font-size: 23px; color: var(--muted); }
+  .tesekkur { position: absolute; left: 80px; bottom: 68px; font-size: 56px; font-weight: 850; font-variation-settings: "wdth" 70; }
+  .tesekkur span { color: var(--muted); font-weight: 400; font-size: 30px; margin-left: 18px; font-variation-settings: "wdth" 100; }
+
+  @media (prefers-reduced-motion: reduce) { .slayt.aktif { animation: none; } }
+  @media (max-width: 640px) { .ipucu { display: none; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#sunum">Sunuma geç</a>
+<header class="sayfa wrap">
+  <a class="geri" href="../">← Eyüp Çalışkanöztürk</a>
+  <p class="ders mono">Gömülü Sistemler dönem projesi</p>
+  <h1 class="baslik">ESP32 ile hava istasyonu</h1>
+  <p class="ozet">Odadaki sıcaklığı, nemi ve basıncı ölçen; değerleri küçük bir ekranda gösteren, renkli ışıklarla uyaran ve web panelinden izlenen cihazımızın sunumu.</p>
+  <div class="eylemler">
+    <button class="btn birincil" type="button" id="tam-ekran">Tam ekran sun</button>
+    <a class="btn" href="sunum.pptx" download>PowerPoint indir <small>.pptx</small></a>
+    <button class="btn" type="button" id="not-dugme" aria-pressed="false" aria-controls="notlar">Konuşma notları</button>
+  </div>
+</header>
+
+<main class="wrap" id="sunum">
+  <div class="sahne-kap">
+    <div class="sahne" id="sahne" role="region" aria-roledescription="sunum" aria-label="ESP32 ile hava istasyonu sunumu" tabindex="0">
+      <div class="tuval" id="tuval">
+
+        <!-- 1 -->
+        <section class="slayt" aria-label="Slayt 1: Kapak">
+          <div class="kapak">
+            <div>
+              <p class="s-ust">Gömülü Sistemler dönem projesi</p>
+              <h2 class="s-bas">ESP32 ile hava istasyonu</h2>
+              <p class="s-metin">Odanın sıcaklığını, nemini ve basıncını ölçer; ekranda gösterir, ışıkla uyarır, web panelinden izletir.</p>
+              <p class="ekip"><b>Eyüp Çalışkanöztürk</b><br><b>Serhan Çolak</b><br><b>Gürkan Kadir Sağır</b></p>
+            </div>
+            <div class="cihaz" role="img" aria-label="Cihazın ekranı: 24,6 derece, nem yüzde 48, 1012 hektopaskal, durum normal; yeşil ışık yanıyor">
+              <div class="oled">
+                <div class="ust"><span>HAVA ISTASYONU</span><span>WiFi</span></div>
+                <div class="buyuk">24.6<small>°C</small></div>
+                <div class="sira"><span>Nem %48</span><span>1012 hPa</span></div>
+                <div class="durum">NORMAL</div>
+              </div>
+              <div class="ledler"><span class="led k"></span><span class="led s"></span><span class="led y yan"></span></div>
+            </div>
+          </div>
+          <aside class="not">Merhaba, biz Eyüp, Serhan ve Gürkan. Projemiz ESP32 ile yaptığımız bir hava istasyonu. Sağda gördüğünüz cihazın ekranı: odanın sıcaklığını, nemini ve basıncını gösteriyor. Yeşil ışık her şeyin normal olduğunu söylüyor. Size önce neden yaptığımızı, sonra nasıl çalıştığını anlatacağız, en sonda da canlı göstereceğiz.</aside>
+        </section>
+
+        <!-- 2 -->
+        <section class="slayt" aria-label="Slayt 2: Neden">
+          <p class="s-ust">Neden yaptık?</p>
+          <h2 class="s-bas">Havayı göremeyiz, ama etkisini hissederiz</h2>
+          <ul class="sorular">
+            <li>Sınıf havasız mı, pencereyi açmalı mıyız?<span>Sıcaklık ve nem arttıkça dikkatimiz dağılır.</span></li>
+            <li>Bitkiler, ilaçlar, elektronik cihazlar güvende mi?<span>Sera, depo ve sunucu odaları belli bir aralıkta kalmalı.</span></li>
+          </ul>
+          <p class="cevap">Bu cihaz hissettiğimizi sayıya çeviriyor ve gerektiğinde uyarıyor.</p>
+          <span class="s-no mono">2</span>
+          <aside class="not">Havayı göremiyoruz ama etkisini hissediyoruz. Kalabalık bir sınıfta bir süre sonra hava ağırlaşıyor, dikkatimiz dağılıyor. Sera, depo ya da sunucu odası gibi yerlerde de sıcaklık ve nem belli bir aralıkta kalmalı. Bizim cihazımız bu hissi sayıya çeviriyor ve bir sınır aşılınca uyarıyor.</aside>
+        </section>
+
+        <!-- 3 -->
+        <section class="slayt" aria-label="Slayt 3: Ne yapıyor">
+          <p class="s-ust">Ne yapıyor?</p>
+          <h2 class="s-bas">Tek cihaz, üç iş</h2>
+          <div class="uc-is">
+            <div class="is">
+              <div class="simge"><span class="okuma">24.6<small>°C</small></span></div>
+              <h3>Ölçer</h3>
+              <p>Sıcaklık, nem ve hava basıncını 15 saniyede bir ölçüp ekranda gösterir.</p>
+            </div>
+            <div class="is">
+              <div class="simge ledler" style="margin:0;justify-content:flex-start"><span class="led k yan" style="width:42px;height:42px"></span><span class="led s" style="width:42px;height:42px"></span><span class="led y" style="width:42px;height:42px"></span></div>
+              <h3>Uyarır</h3>
+              <p>Sıcaklık ya da nem sınırı aşınca ışığın rengi değişir.</p>
+            </div>
+            <div class="is">
+              <div class="simge"><div class="tarayici" aria-hidden="true"><svg viewBox="0 0 126 50"><polyline points="0,38 18,30 34,34 52,18 70,24 88,10 106,16 126,6" fill="none" stroke="#e6b443" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/></svg></div></div>
+              <h3>Uzaktan gösterir</h3>
+              <p>Ölçümleri WiFi ile web paneline gönderir; telefondan bile izlenir.</p>
+            </div>
+          </div>
+          <span class="s-no mono">3</span>
+          <aside class="not">Cihaz üç iş yapıyor. Birincisi ölçmek: sıcaklık, nem ve basıncı on beş saniyede bir ölçüp ekranına yazıyor. İkincisi uyarmak: belirlediğimiz sınır aşılınca ışığın rengi değişiyor. Üçüncüsü uzaktan göstermek: aynı ölçümler WiFi ile bir web sayfasına gidiyor, oradan telefonla bile izleyebiliyoruz.</aside>
+        </section>
+
+        <!-- 4 -->
+        <section class="slayt" aria-label="Slayt 4: Nasıl çalışıyor">
+          <p class="s-ust">Nasıl çalışıyor?</p>
+          <h2 class="s-bas">Ölç, göster, gönder, uyar</h2>
+          <div class="akis">
+            <svg class="cizgi" viewBox="0 0 1120 340" aria-hidden="true">
+              <defs><marker id="uc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#a9adb8"/></marker></defs>
+              <line x1="250" y1="95" x2="420" y2="95" stroke="#a9adb8" stroke-width="3" marker-end="url(#uc)"/>
+              <line x1="700" y1="95" x2="870" y2="95" stroke="#a9adb8" stroke-width="3" marker-end="url(#uc)"/>
+              <path d="M560 140 V 245 H 860" fill="none" stroke="#a9adb8" stroke-width="3" marker-end="url(#uc)"/>
+              <path d="M870 290 H 540 V 150" fill="none" stroke="#e6b443" stroke-width="3" stroke-dasharray="8 7" marker-end="url(#uc)"/>
+            </svg>
+            <div class="kutu" style="left:0;top:40px;width:250px"><h4>Sensör</h4><p>Sıcaklık, nem, basınç</p></div>
+            <div class="kutu beyin" style="left:420px;top:25px;width:280px;padding:24px"><h4>ESP32</h4><p>Cihazın beyni; WiFi içinde</p></div>
+            <div class="kutu" style="left:870px;top:40px;width:250px"><h4>Ekran ve ışıklar</h4><p>Değer ve renkli uyarı</p></div>
+            <div class="kutu" style="left:870px;top:215px;width:250px"><h4>Web paneli</h4><p>Grafik ve sınır ayarı</p></div>
+            <span class="rozet" style="left:315px;top:40px">1</span>
+            <span class="rozet" style="left:765px;top:40px">2</span>
+            <span class="rozet" style="left:740px;top:225px">3</span>
+            <span class="rozet" style="left:790px;top:270px">4</span>
+            <span class="etiket" style="left:250px;top:120px">Ölçer</span>
+            <span class="etiket" style="left:720px;top:120px">Gösterir, uyarır</span>
+            <span class="etiket" style="left:582px;top:206px">WiFi ile gönderir</span>
+            <span class="etiket" style="left:560px;top:302px;color:#e6b443">Yeni sınırı geri alır</span>
+          </div>
+          <p class="akis-not">Bu tur 15 saniyede bir kendini tekrarlar. İnternet giderse cihaz ölçmeye devam eder.</p>
+          <span class="s-no mono">4</span>
+          <aside class="not">Çalışma şekli basit bir tur. Bir: sensör ölçüyor. İki: ESP32 değeri ekrana yazıyor ve gerekiyorsa ışığı değiştiriyor. Üç: aynı ölçümü WiFi ile web paneline gönderiyor. Dört: panelde biri sınırı değiştirdiyse, ESP32 yeni sınırı geri alıyor. Bu tur on beş saniyede bir tekrarlanıyor. İnternet kesilse bile cihaz ölçmeye ve uyarmaya devam ediyor.</aside>
+        </section>
+
+        <!-- 5 -->
+        <section class="slayt" aria-label="Slayt 5: İçinde ne var">
+          <p class="s-ust">İçinde ne var?</p>
+          <h2 class="s-bas">Beş parça, bir karton kutu</h2>
+          <div class="icerik">
+            <ul class="parcalar">
+              <li><b>ESP32 kartı</b><span>Beyin; WiFi kartın içinde</span></li>
+              <li><b>BME280 sensör</b><span>Sıcaklık, nem ve basınç tek çipte</span></li>
+              <li><b>Küçük OLED ekran</b><span>Anlık değerleri gösterir</span></li>
+              <li><b>Üç renkli ışık</b><span>Kırmızı, sarı ve yeşil uyarı</span></li>
+              <li><b>Breadboard ve kablolar</b><span>Parçaları lehimsiz birleştirir</span></li>
+            </ul>
+            <div class="maliyet">
+              <img src="img/kutu.png" alt="Mukavvadan yaptığımız kutunun 3D modeli: önde ekran ve üç ışık" width="531" height="586" loading="lazy">
+              <div class="tutar">1.244 TL</div>
+              <p>Bütün parçalar, KDV dahil. Kutuyu mukavvadan kendimiz tasarlayıp kestik.</p>
+            </div>
+          </div>
+          <span class="s-no mono">5</span>
+          <aside class="not">İçinde beş parça var. ESP32 kartı cihazın beyni, WiFi de kartın içinde olduğu için ayrıca modül almadık. BME280 sensörü sıcaklık, nem ve basıncı tek çipte ölçüyor. Küçük bir OLED ekran değerleri gösteriyor, üç renkli ışık uyarıyor. Hepsini breadboard üzerinde kablolarla birleştirdik. Toplam maliyet KDV dahil 1.244 lira. Kutusunu da mukavvadan kendimiz tasarlayıp kestik.</aside>
+        </section>
+
+        <!-- 6 -->
+        <section class="slayt" aria-label="Slayt 6: Işıkların dili">
+          <p class="s-ust">Işıklar ne söylüyor?</p>
+          <h2 class="s-bas">Rengine bakmak yeter</h2>
+          <div class="isiklar">
+            <div class="isik y"><span class="top" aria-hidden="true"></span><div><h3>Yeşil</h3><p>Her şey normal.</p></div></div>
+            <div class="isik k"><span class="top" aria-hidden="true"></span><div><h3>Kırmızı</h3><p>Sıcaklık sınırı aşıldı; başta 28 °C.</p></div></div>
+            <div class="isik s"><span class="top" aria-hidden="true"></span><div><h3>Sarı</h3><p>Nem sınırı aşıldı; başta %60.</p></div></div>
+          </div>
+          <p class="esik-not">Sınırları <b>web panelinden</b> değiştirebiliyoruz. Cihaz yeni sınırı 15 saniye içinde alır.</p>
+          <span class="s-no mono">6</span>
+          <aside class="not">Cihaza bakan biri sayıları okumak zorunda değil, rengine bakması yeter. Yeşil her şeyin normal olduğunu söylüyor. Kırmızı sıcaklığın sınırı geçtiğini, sarı nemin sınırı geçtiğini gösteriyor. Başlangıçta sıcaklık sınırı 28 derece, nem sınırı yüzde 60. Bu sınırları web panelinden değiştirebiliyoruz, cihaz on beş saniye içinde yeni sınırı alıyor.</aside>
+        </section>
+
+        <!-- 7 -->
+        <section class="slayt" aria-label="Slayt 7: Web paneli">
+          <p class="s-ust">Uzaktan izleme</p>
+          <h2 class="s-bas">Web paneli</h2>
+          <div class="panel">
+            <figure>
+              <img src="img/panel.jpg" alt="Web paneli: sıcaklık 26,0 derece, nem yüzde 54, basınç 1013 hektopaskal, yeşil ışık; altında sıcaklık ve nem grafikleri" width="1400" height="506" loading="lazy">
+              <figcaption>Cihaz çalışırken alınmış gerçek ekran görüntüsü.</figcaption>
+            </figure>
+            <ul>
+              <li><b>Anlık değerler</b>Cihazda hangi ışığın yandığı bile görünür.</li>
+              <li><b>Grafikler</b>Son ölçümler ve sınır çizgisi.</li>
+              <li><b>Sınır ayarı</b>Şifreyle değiştirilir, cihaz hemen uyar.</li>
+            </ul>
+          </div>
+          <span class="s-no mono">7</span>
+          <aside class="not">Bu da web panelimiz. Cihaz çalışırken aldığımız gerçek bir ekran görüntüsü. Üstte anlık sıcaklık, nem ve basınç var; cihazda hangi ışığın yandığını bile buradan görüyoruz. Altta grafikler son ölçümleri ve sınır çizgisini gösteriyor. Sınırı değiştirmek için şifre gerekiyor, böylece herkes değiştiremiyor. Aynı WiFi'ye bağlı bir telefondan da açılabiliyor.</aside>
+        </section>
+
+        <!-- 8 -->
+        <section class="slayt demo" aria-label="Slayt 8: Canlı deneyelim">
+          <p class="s-ust">Canlı deneyelim</p>
+          <h2 class="s-bas">Şimdi cihazı çalıştırıyoruz</h2>
+          <ol class="adimlar">
+            <li><div><b>Sensöre nefes verelim</b><span>Nem yükselir, sarı ışık yanar.</span></div></li>
+            <li><div><b>Panele bakalım</b><span>Aynı artış grafikte de görünür.</span></div></li>
+            <li><div><b>Sınırı düşürelim</b><span>Birkaç saniye içinde kırmızı ışık yanar.</span></div></li>
+          </ol>
+          <span class="s-no mono">8</span>
+          <aside class="not">Şimdi canlı gösterelim. Önce sensöre nefes veriyoruz; nem yükseliyor ve sarı ışık yanıyor. Sonra panele bakıyoruz, aynı artışı grafikte görüyoruz. Son olarak panelden sıcaklık sınırını oda sıcaklığının altına düşürüyoruz; cihaz yeni sınırı alıyor ve kırmızı ışık yanıyor. Dizüstü ve cihaz aynı telefon hotspot'una bağlı.</aside>
+        </section>
+
+        <!-- 9 -->
+        <section class="slayt" aria-label="Slayt 9: Ne öğrendik">
+          <p class="s-ust">Ne öğrendik?</p>
+          <h2 class="s-bas">Küçük cihaz, büyük dersler</h2>
+          <div class="sonuc">
+            <div>
+              <ul class="dersler">
+                <li>İki cihaz tek kabloyu paylaşabilir<span>Sensör ve ekran aynı hattan, adresleriyle ayrılarak konuşuyor.</span></li>
+                <li>Küçük bir kart internete veri gönderebilir<span>ESP32 ölçümü gönderiyor, karşılığında yeni sınırı alıyor.</span></li>
+                <li>Önce artı ve eksi, sonra güç<span>Ters takılan bir parça hem kendini hem kartı yorar; arızayı adım adım bulmayı öğrendik.</span></li>
+              </ul>
+            </div>
+            <div>
+              <h3>Sırada ne var?</h3>
+              <ul class="sonraki">
+                <li>Paneli internete açıp her yerden izlemek</li>
+                <li>Sınır aşılınca telefona bildirim</li>
+                <li>Pil ile kablosuz çalışma</li>
+              </ul>
+            </div>
+          </div>
+          <p class="tesekkur">Teşekkürler<span>Sorularınızı alabiliriz</span></p>
+          <aside class="not">Bu projede üç şey öğrendik. Birincisi, sensör ve ekran gibi iki cihaz aynı kabloyu paylaşabiliyor; adresleri farklı olduğu için karışmıyorlar. İkincisi, avuç içi kadar bir kart internete veri gönderip karşılığında komut alabiliyor. Üçüncüsü, parçayı takmadan önce artı ve eksiyi kontrol etmek gerekiyor; ters takılan bir parça sorun çıkarıyor ve arızayı adım adım bulmayı böyle öğrendik. Sırada paneli internete açmak, telefona bildirim göndermek ve pille çalışmak var. Dinlediğiniz için teşekkürler, sorularınızı alabiliriz.</aside>
+        </section>
+
+      </div>
+    </div>
+    <div class="alt-cubuk">
+      <div class="oklar">
+        <button class="ok" type="button" id="geri" aria-label="Önceki slayt">‹</button>
+        <button class="ok" type="button" id="ileri" aria-label="Sonraki slayt">›</button>
+      </div>
+      <span class="ipucu">Ok tuşları ve boşluk ile ilerle · F tam ekran · N notlar</span>
+      <span class="sayac mono" id="sayac" aria-live="polite">1 / 9</span>
+    </div>
+    <section class="notlar" id="notlar" hidden aria-live="polite">
+      <h2>Konuşma notu</h2>
+      <p id="not-metni"></p>
+    </section>
+  </div>
+</main>
+
+<footer class="sayfa wrap">Eyüp Çalışkanöztürk, Serhan Çolak, Gürkan Kadir Sağır · Gömülü Sistemler</footer>
+
+<script>
+(function () {
+  var sahne = document.getElementById("sahne"), tuval = document.getElementById("tuval");
+  var slaytlar = Array.prototype.slice.call(tuval.querySelectorAll(".slayt"));
+  var sayac = document.getElementById("sayac"), geri = document.getElementById("geri"), ileri = document.getElementById("ileri");
+  var notlar = document.getElementById("notlar"), notMetni = document.getElementById("not-metni"), notDugme = document.getElementById("not-dugme");
+  var i = 0;
+
+  function olcekle() {
+    var w = sahne.clientWidth, h = sahne.clientHeight, s = Math.min(w / 1280, h / 720);
+    tuval.style.transform = "translate(" + (w - 1280 * s) / 2 + "px," + (h - 720 * s) / 2 + "px) scale(" + s + ")";
+  }
+  function goster(n, hashYaz) {
+    i = Math.max(0, Math.min(slaytlar.length - 1, n));
+    slaytlar.forEach(function (s, k) { s.classList.toggle("aktif", k === i); s.setAttribute("aria-hidden", k === i ? "false" : "true"); });
+    sayac.textContent = (i + 1) + " / " + slaytlar.length;
+    geri.disabled = i === 0; ileri.disabled = i === slaytlar.length - 1;
+    var not = slaytlar[i].querySelector("aside.not");
+    notMetni.textContent = not ? not.textContent : "";
+    if (hashYaz !== false) history.replaceState(null, "", "#" + (i + 1));
+  }
+  function tamEkran() {
+    if (document.fullscreenElement) { document.exitFullscreen(); return; }
+    if (sahne.requestFullscreen) sahne.requestFullscreen().then(function () { sahne.focus(); });
+  }
+  function notAc() {
+    var acik = notlar.hidden;
+    notlar.hidden = !acik; notDugme.setAttribute("aria-pressed", String(acik));
+  }
+
+  geri.addEventListener("click", function () { goster(i - 1); });
+  ileri.addEventListener("click", function () { goster(i + 1); });
+  document.getElementById("tam-ekran").addEventListener("click", tamEkran);
+  notDugme.addEventListener("click", notAc);
+  sahne.addEventListener("click", function (e) {
+    if (!document.fullscreenElement) return;
+    var r = sahne.getBoundingClientRect();
+    goster(e.clientX - r.left < r.width / 3 ? i - 1 : i + 1);
+  });
+  document.addEventListener("keydown", function (e) {
+    var hedef = e.target && e.target.tagName;
+    if (hedef === "INPUT" || hedef === "TEXTAREA" || e.altKey || e.ctrlKey || e.metaKey) return;
+    var k = e.key;
+    if (k === "ArrowRight" || k === "PageDown" || (k === " " && hedef !== "BUTTON")) { e.preventDefault(); goster(i + 1); }
+    else if (k === "ArrowLeft" || k === "PageUp") { e.preventDefault(); goster(i - 1); }
+    else if (k === "Home") { e.preventDefault(); goster(0); }
+    else if (k === "End") { e.preventDefault(); goster(slaytlar.length - 1); }
+    else if (k === "f" || k === "F") { tamEkran(); }
+    else if (k === "n" || k === "N") { notAc(); }
+  });
+  var dokunX = null;
+  sahne.addEventListener("touchstart", function (e) { dokunX = e.touches[0].clientX; }, { passive: true });
+  sahne.addEventListener("touchend", function (e) {
+    if (dokunX === null) return;
+    var fark = e.changedTouches[0].clientX - dokunX; dokunX = null;
+    if (Math.abs(fark) > 40) goster(fark < 0 ? i + 1 : i - 1);
+  }, { passive: true });
+
+  window.addEventListener("resize", olcekle);
+  document.addEventListener("fullscreenchange", olcekle);
+  window.addEventListener("hashchange", function () { goster((parseInt(location.hash.slice(1), 10) || 1) - 1, false); });
+  olcekle();
+  goster((parseInt(location.hash.slice(1), 10) || 1) - 1, false);
+})();
+</script>
+</body>
+</html>
